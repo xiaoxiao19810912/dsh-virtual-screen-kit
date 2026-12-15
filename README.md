@@ -24,6 +24,7 @@
 - **直接指出浪费来源**：报告缓存重放占比、消息/工具/截图占比、上下文压力和每轮模型步数，并给出可执行建议。
 - **冷/热缓存预算**：比较继承长会话的冷启动、热缓存，以及每次新建约 2 万 tokens 短会话的差异。
 - **更早的保险丝**：安装时一并启用 `compaction-basic`（`thresholdRatio=0.4`、`retainRatio=0.08`）与 `tool-result-pruner`（4096/2048/1024），避免长任务到默认 0.8 阈值才压缩。
+- **按会话范围降低推理档位**：当 DSH 定时任务用 `target:new` 创建新会话，且任务标题以 `虚拟屏自动化` 开头时，在首轮开始前把该新会话的 `reasoningEffort` 从默认值切换为 `low`。普通对话和标题不带该前缀的定时任务不受影响。
 
 > 自动压缩只在触发时产生作用，不能替代“每个任务新建短会话”。真正省钱的主力是会话隔离、降低推理输出和减少回传截图。
 
@@ -32,8 +33,8 @@
 从 GitHub Release 的预构建包安装（二选一或都装）：
 
 ```sh
-dsh plugin add https://github.com/xiaoxiao19810912/dsh-virtual-screen-kit/releases/download/v0.1.0/dsh-fixed-screen-flows.tgz
-dsh plugin add https://github.com/xiaoxiao19810912/dsh-virtual-screen-kit/releases/download/v0.1.0/dsh-screen-cost-optimizer.tgz
+dsh plugin add https://github.com/xiaoxiao19810912/dsh-virtual-screen-kit/releases/download/v0.2.0/dsh-fixed-screen-flows.tgz
+dsh plugin add https://github.com/xiaoxiao19810912/dsh-virtual-screen-kit/releases/download/v0.2.0/dsh-screen-cost-optimizer.tgz
 ```
 
 也可克隆仓库后，在桌面版 **插件 → 添加插件** 选择 `packages/` 下的包目录，或把 Release 的 `.tgz` 地址交给插件管理器。
@@ -85,10 +86,11 @@ screen_cost_audit(mode="offpeak")
 
 ## 实测
 
-- `npm test`：6/6 通过，覆盖计费公式、成本预算、确认闸门、非法操作拒绝、循环与占位符、磁盘截图回执。
+- `npm test`：8/8 通过，覆盖计费公式、成本预算、确认闸门、非法操作拒绝、循环与占位符、磁盘截图回执、新会话实时事件回退，以及低推理只应用于调度创建的目标会话。
 - 本机 DSH `0.3.0-rc.2` / macOS：两个 bundle 均已通过 `plugin_manager` 安装并激活。
 - `dsh-fixed-screen-flows`：真实调用 `screen_flow` 后在真实 CUA 上执行只读的 `window-diagnostics`，`ok=true`、5 步、窗口标题“微信”，只返回 1024×980 截图的磁盘路径，没有返回图片 token。
 - `dsh-screen-cost-optimizer`：真实读取当前 DSH 投影并输出用量、费用与上下文构成；`compaction-basic` 和 `tool-result-pruner` 的配置状态由 `inactive` 变为生效的 `schema`。
+- **端到端定时新会话实测**：创建带 `虚拟屏自动化` 标题前缀的一次性 `target:new` 任务；调度器在 2026-12-15 09:57 创建独立会话。会话日志显示 `model/selection.reasoningEffort=low`；第一轮两步骤共 35,526 计费 tokens，按高峰价约 ¥0.043。新会话尚无投影缓存时，审计工具从实时事件得到正数用量并返回 `SELFTEST_OK totalTokens=17248`。一次性测试任务随后已删除，个人每周期的真实任务未被改动。
 - 成本模型来自本机实测：一次完整三好友发送用了 17 个模型步骤、约 214.7 万计费 tokens；其中 98% 以上是缓存命中的历史重放。改用约 2 万 tokens 的短会话模型后，乐观估算每次约 52.5 万计费 tokens、高峰约 ¥0.15、空闲约 ¥0.08。
 
 ## 边界与安全
@@ -97,6 +99,7 @@ screen_cost_audit(mode="offpeak")
 - **不是零模型方案**。仍需一次模型调用选择流程、一次执行调用和短回执；收益来自更少的步骤、更短的上下文和更少的图片回传。
 - **估算不是账单**。费用按公开 Flash 刊例价和实测样本推算；实际账单受账号优惠、缓存是否过期、输出长度和重试影响。
 - **自动压缩会改变发给模型的历史**。原会话日志仍保留，但后续上下文是摘要加近期消息；依赖极早细节的长流程应先保存关键状态到磁盘。
+- **低推理是标题前缀选择加入机制**。若你自行把普通会话改名为“虚拟屏自动化…”且存在活动 Agent，也会被视作选择加入；不给标题该前缀即可。需要详细排查时可在该会话重新选择推理档位。
 - `dsh-screen-cost-optimizer` 安装时会覆盖 `compaction-basic` 与 `tool-result-pruner` 两个已有条目；如不想启用压缩，请不要安装它。
 
 ## 开发

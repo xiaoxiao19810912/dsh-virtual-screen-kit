@@ -1,6 +1,6 @@
 {
   "name": "dsh-screen-cost-optimizer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Audit virtual-screen task token spend and enable safer, earlier context compaction with oversized tool-result pruning.",
   "type": "module",
   "main": "index.mjs",

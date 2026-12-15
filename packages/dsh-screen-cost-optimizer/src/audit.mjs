@@ -27,6 +27,41 @@ export function costOf(usage, mode = 'peak', model = 'flash') {
     + num(usage.outputTokens) * p.output) / 1e6);
 }
 
+/**
+ * Build an audit-shaped snapshot from a live Session's committed events.
+ * Needed on a brand-new Session before its projection cache has been folded.
+ */
+export function rawFromSessionEvents(events) {
+  const totals = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
+  let steps = 0;
+  let last = null;
+  const turnIds = new Set();
+  let lastPrompt = 0;
+  for (const event of events) {
+    if (event?.type !== 'assistant/message') continue;
+    const data = event.data || {};
+    const usage = data.usage;
+    if (!usage) continue;
+    steps++;
+    if (data.turn !== undefined) turnIds.add(data.turn);
+    totals.uncachedInputTokens += num(usage.inputTokens);
+    totals.outputTokens += num(usage.outputTokens);
+    totals.cacheReadTokens += num(usage.cacheReadTokens);
+    totals.cacheWriteTokens += num(usage.cacheWriteTokens);
+    lastPrompt = num(usage.inputTokens) + num(usage.cacheReadTokens) + num(usage.cacheWriteTokens);
+    last = { turn: data.turn, step: data.step, buckets: {
+      uncachedInputTokens: num(usage.inputTokens), outputTokens: num(usage.outputTokens),
+      cacheReadTokens: num(usage.cacheReadTokens), cacheWriteTokens: num(usage.cacheWriteTokens),
+    } };
+  }
+  return { record: { rows: {
+    tokenUsage: { seq: events.length - 1, val: { totals, last } },
+    sessionStats: { val: { turns: turnIds.size, steps } },
+    contextPressure: { val: { pressureTokens: lastPrompt, surfaceTokens: lastPrompt, contextWindow: 1048576 } },
+    contextBreakdown: { val: { breakdown: { systemTokens: 0, toolsTokens: 0, messageTokens: 0 } } },
+  } } };
+}
+
 export function auditUsage(raw, { mode = 'peak', prices = PRICES } = {}) {
   const rows = raw?.record?.rows || raw?.rows || {};
   const usageRow = rows.tokenUsage;

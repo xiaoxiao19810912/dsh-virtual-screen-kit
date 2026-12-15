@@ -1,6 +1,6 @@
 {
   "name": "dsh-fixed-screen-flows",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Compile declarative fixed virtual-screen flows into one deterministic, fail-closed cua_run_code program with confirm gates and disk-only screenshots.",
   "type": "module",
   "main": "index.mjs",
