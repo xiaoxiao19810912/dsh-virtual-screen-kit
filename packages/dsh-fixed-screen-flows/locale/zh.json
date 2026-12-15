@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "固定虚拟屏流程",
+    "description": "把固定虚拟屏步骤编译成一个确定性的 cua_run_code 程序，使用确认闸门并把截图留在磁盘上。",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,18 @@
+- insert:
+    - id: screen-cost-optimizer
+      name: dsh-screen-cost-optimizer
+
+# Earlier, deterministic guardrails for long virtual-screen conversations.
+- id: compaction-basic
+  disabled: false
+  config:
+    auto: true
+    thresholdRatio: 0.4
+    retainRatio: 0.08
+    headroomTokens: 65536
+- id: tool-result-pruner
+  disabled: false
+  config:
+    thresholdChars: 4096
+    headChars: 2048
+    tailChars: 1024

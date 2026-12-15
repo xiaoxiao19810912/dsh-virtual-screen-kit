@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Virtual screen cost optimizer",
+    "description": "Audit real token spend for virtual-screen tasks and enable earlier compaction with oversized tool-result pruning.",
+    "detail": "docs/DETAIL.md"
+  }
+}

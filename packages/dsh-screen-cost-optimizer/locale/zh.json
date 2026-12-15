@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "虚拟屏 Token 成本优化器",
+    "description": "审计虚拟屏任务的真实 token 与费用，并启用更早的自动压缩和超大工具输出裁剪。",
+    "detail": "docs/DETAIL.md"
+  }
+}

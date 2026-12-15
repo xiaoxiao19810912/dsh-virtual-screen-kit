@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Fixed screen flows",
+    "description": "Compile fixed virtual-screen steps into one deterministic cua_run_code program with a confirmation gate and disk-only screenshots.",
+    "detail": "docs/DETAIL.md"
+  }
+}

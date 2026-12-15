@@ -1,0 +1,26 @@
+{
+  "window-diagnostics": {
+    "description": "Read-only: inspect one already-running app window and save a screenshot to disk without returning image tokens to the model.",
+    "mutating": false,
+    "defaults": {
+      "appId": "com.tencent.xinWeChat",
+      "title": "微信"
+    },
+    "inputs": {
+      "appId": "Application bundle id already running on this machine.",
+      "title": "Exact title of one on-screen window."
+    },
+    "steps": [
+      { "op": "getCapabilities", "as": "caps" },
+      { "op": "getApp", "as": "app", "id": "{{appId}}" },
+      {
+        "op": "getWindow",
+        "app": "app",
+        "as": "win",
+        "pick": { "title": "{{title}}", "isOnScreen": true, "minWidth": 500 }
+      },
+      { "op": "screenshot", "window": "win", "as": "shot", "label": "window" },
+      { "op": "assert", "value": "{{caps.platform}}", "equals": "macos" }
+    ]
+  }
+}
